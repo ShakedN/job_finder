@@ -1,0 +1,123 @@
+# JobRadar — project brief for Claude Code
+
+Repo: https://github.com/ShakedN/job_finder (product name: **JobRadar**)
+
+## What we're building
+
+JobRadar is a multi-user, portfolio-grade, full-stack app for junior developers in Israel. It:
+
+- collects junior software roles from company career pages,
+- scores them against each user's criteria,
+- tracks the user's applications,
+- sends a daily Telegram alert with new matching roles.
+
+The goal is a launch-ready product that can be shared on LinkedIn. Code quality matters as much as the features.
+
+## Stack
+
+- **Backend:** NestJS (TypeScript, strict mode), MongoDB via Mongoose, `@nestjs/schedule` for cron, Swagger at `/api/docs`
+- **Frontend:** React + TypeScript (Vite), React Router, TanStack Query, Tailwind, dnd-kit (status board), Recharts (stats)
+- **Scraping:** AI-first. Native `fetch` for pages and ATS JSON APIs, Cheerio to clean/pre-process HTML, Claude (`@anthropic-ai/sdk`, added in M3) to extract jobs from arbitrary career pages. No Playwright/Puppeteer.
+- **Tests:** Jest for unit tests, supertest + `mongodb-memory-server` for e2e
+- **Infra:** Docker Compose (mongo, api, web), GitHub Actions CI (lint, typecheck, test), ESLint + Prettier
+- **Package manager:** npm workspaces
+
+## Decisions already made (don't revisit without asking)
+
+1. **Multi-user from day one.** `jobs` is a shared pool. `criteria`, `applications`, alert settings and alert history are per user.
+2. **Sources (AI-first, decided 2026-12-06):** the main ingestion path is a generic `AiCareerPageProvider` configured with a list of career-page URLs. It fetches each page (polite rate, respects robots.txt), reduces it to text with Cheerio, and has Claude extract jobs into a fixed schema. Greenhouse and Comeet ATS JSON APIs are kept as deterministic providers where a company uses them. Guardrails: LLM output is validated with class-validator, a job's URL must appear among the page's real links or the job is dropped, pages are re-extracted only when their content hash changes, and token usage is logged per run. **AI discovery** proposes new companies/career URLs, which are added only after admin approval. Model and `ANTHROPIC_API_KEY` come from env. Propose the specific Israeli companies before implementing them.
+3. **Alerts:** Telegram first. Users link their account by sending `/start` to the bot, which stores their chat ID. Email may be added later through the same interface.
+4. **Auth:** register/login with email + password (bcrypt), JWT access token, guarded routes.
+
+## Architecture
+
+```
+React dashboard ──REST + JWT──▶ NestJS API ──▶ MongoDB
+                                 ├─ auth, users
+                                 ├─ jobs            (shared pool, query/filter)
+                                 ├─ sources         (SourceProvider[] via multi-provider token)
+                                 ├─ ingestion       (fetch → normalize → dedupe upsert → run log)
+                                 ├─ criteria        (per user)
+                                 ├─ scoring         (pure service → { score, reasons[] })
+                                 ├─ applications    (per user, status history)
+                                 ├─ alerts          (AlertChannel[]: Telegram; daily digest)
+                                 ├─ stats
+                                 └─ scheduler       (cron: ingestion, daily alerts)
+```
+
+### Key design rules
+
+- **Pluggable sources:** each source implements
+  `interface SourceProvider { id: string; name: string; fetchJobs(): Promise<RawJob[]> }`
+  and is registered through a Nest multi-provider token. Adding a company should mean adding one class or one config entry, with no changes to the ingestion code.
+- **Dedupe:**
+  - Normalize URLs: lowercase the host, strip `utm_*`/tracking params, the hash and the trailing slash.
+  - Put a unique index on `normalizedUrl` and ingest with `upsert`.
+  - Set `firstSeenAt` on insert and `lastSeenAt` on every run. Set `closedAt` when a job disappears from its source.
+- **Ingestion runs:** each run is logged in `ingestionRuns` with source, start/end time, fetched/new/updated/closed counts and errors. One failing source must not stop the others.
+- **Scoring:** `ScoringService` is pure and fully unit-tested. Inputs:
+  - years of experience extracted from the description (regex, e.g. "2+ years", "3-5 years"),
+  - location match,
+  - keyword hits (include/exclude),
+  - seniority words in the title (a penalty for Senior/Lead/Staff/Principal; a bonus for Junior/Entry/Graduate).
+
+  It returns `{ score: 0-100, reasons: string[] }`. The UI shows the reasons.
+
+- **Applications:** statuses are `saved | applied | interview | offer | rejected`. Each application has notes and a dated status history `{ status, at, note }`. There is one application per (user, job).
+- **Validation:** `class-validator` DTOs everywhere, with a global `ValidationPipe` (whitelist, forbidNonWhitelisted, transform). Env config is validated at boot.
+- **Errors:** a global exception filter with a consistent error shape. Never leak stack traces.
+- **Secrets:** only in `.env`, never committed. Keep `.env.example` up to date.
+- **Shared types:** enums and DTO types used by both apps live in `packages/shared`.
+
+## Folder structure
+
+```
+job_finder/
+├─ apps/
+│  ├─ api/
+│  │  ├─ src/
+│  │  │  ├─ auth/ users/ jobs/ criteria/ scoring/
+│  │  │  ├─ sources/        (source.interface.ts, providers/*.provider.ts)
+│  │  │  ├─ ingestion/      (ingestion.service.ts, url-normalizer.ts)
+│  │  │  ├─ applications/ alerts/ (channels/) stats/ scheduler/
+│  │  │  ├─ common/         (filters, guards, pipes, decorators)
+│  │  │  └─ config/
+│  │  └─ test/              (e2e specs + fixtures: saved career-page JSON/HTML)
+│  └─ web/src/              (api/ features/{auth,jobs,board,stats,settings}/ components/ routes/)
+├─ packages/shared/
+├─ docker-compose.yml  .env.example  .github/workflows/ci.yml
+├─ docs/                    (screenshots, demo.gif)
+└─ README.md
+```
+
+## Milestones
+
+Every milestone is small, ends with a working demo, and is committed and pushed separately.
+
+| #   | Milestone                                                                                                       | Demo                                                                                 |
+| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| M0  | Scaffold: npm workspaces, Nest + Vite skeletons, shared package, Docker Compose, lint/format, CI, `/api/health` | `docker compose up` → the web page shows "API healthy"                               |
+| M1  | Auth + users: register/login, JWT guard, `/me`                                                                  | Protected routes return 401 without a token and 200 with one                         |
+| M2  | Jobs module: schema + indexes, URL normalizer + dedupe, list/filter/paginate endpoints, seed script             | Seeded jobs can be filtered in Swagger                                               |
+| M3  | Source framework + AI career-page provider + `POST /ingest` (admin) + run log                                   | Real jobs appear, and a second run adds 0 duplicates                                 |
+| M4  | Greenhouse + Comeet ATS providers + AI company discovery (admin approval) + cron scheduler                      | Jobs refresh on schedule, run history is visible, discovered sources can be approved |
+| M5  | Criteria + scoring with reasons, per-user scored job feed                                                       | The feed is sorted by score with a "why it matched" for each job                     |
+| M6  | Application tracker API                                                                                         | A job moves saved → applied → interview, with its history                            |
+| M7  | Dashboard I: login/register, job feed with filters & scores, save/apply actions, criteria settings page         | The full flow works in the browser                                                   |
+| M8  | Dashboard II: drag-and-drop status board + stats page (applications/week, funnel, sources)                      | Kanban + charts                                                                      |
+| M9  | Telegram alerts: bot linking via `/start`, daily digest of new matches above a threshold, no repeat alerts      | Triggering a digest sends a Telegram message                                         |
+| M10 | Polish: coverage pass, README (setup, architecture, screenshots, demo GIF), `v1.0.0` tag                        | A fresh clone runs with one command                                                  |
+
+## How to work
+
+- **Plan first.** At the start of each milestone, use plan mode. Show the plan (files to create or change, the approach, the tests) and wait for my approval before writing code.
+- **Ask before big decisions:** new dependencies beyond the stack above, schema changes to existing collections, changing a decision listed above, or anything hard to reverse. Small implementation choices are yours; mention them in the summary.
+- **Tests come with the code,** not after it. Scrapers are tested against saved fixtures, so tests never hit live sites; the LLM client is mocked, so tests never call the live API. Scoring and the URL normalizer get thorough unit tests. Each API module gets at least one e2e happy path and one validation/auth failure.
+- **Definition of done for a milestone:**
+  - lint, typecheck and all tests pass,
+  - `docker compose up` works from a clean state,
+  - the demo step works,
+  - the README is updated if setup changed.
+- **Commits:** Conventional Commits (`feat(ingestion): dedupe jobs by normalized URL`). Commit at the end of each milestone (smaller commits within one are fine), tag it (`m3-first-source`) and push to `main`.
+- **End each milestone** with a short summary: what was built, how to run the demo, decisions made and anything left open. Then stop and wait for me before starting the next milestone.
+- **Scraping etiquette:** use a descriptive User-Agent, a polite request rate, and respect robots.txt. Don't scrape pages that require login.
