@@ -32,7 +32,7 @@ Requires Node 22 (see `.nvmrc`) and a MongoDB instance. The easiest way to get o
 ```bash
 npm install
 cp .env.example .env
-npm run build -w @jobradar/shared   # build shared types once (re-run after changing them)
+npm run build:shared               # build shared types (re-run after changing them)
 npm run dev:api                     # Nest API on :3000 (watch mode)
 npm run dev:web                     # Vite on :5173, proxies /api → :3000
 ```
