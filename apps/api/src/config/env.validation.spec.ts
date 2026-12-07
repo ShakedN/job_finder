@@ -1,27 +1,34 @@
 import { NodeEnv, validateEnv } from './env.validation';
 
 describe('validateEnv', () => {
-  const valid = { MONGO_URI: 'mongodb://localhost:27017/jobradar' };
+  const valid = {
+    MONGO_URI: 'mongodb://localhost:27017/jobradar',
+    JWT_SECRET: 'x'.repeat(32),
+  };
 
   it('applies defaults and converts types', () => {
-    const env = validateEnv({ ...valid, API_PORT: '4000' });
+    const env = validateEnv({ ...valid, API_PORT: '4000', THROTTLE_LOGIN_LIMIT: '10' });
     expect(env.API_PORT).toBe(4000);
+    expect(env.THROTTLE_LOGIN_LIMIT).toBe(10);
     expect(env.NODE_ENV).toBe(NodeEnv.Development);
     expect(env.CORS_ORIGIN).toBe('http://localhost:5173');
+    expect(env.JWT_EXPIRES_IN).toBe('1h');
   });
 
   it('accepts mongodb+srv URIs', () => {
     expect(() =>
-      validateEnv({ MONGO_URI: 'mongodb+srv://user:pw@cluster.example.net/db' }),
+      validateEnv({ ...valid, MONGO_URI: 'mongodb+srv://user:pw@cluster.example.net/db' }),
     ).not.toThrow();
   });
 
   it('rejects a missing MONGO_URI', () => {
-    expect(() => validateEnv({})).toThrow(/MONGO_URI/);
+    expect(() => validateEnv({ JWT_SECRET: valid.JWT_SECRET })).toThrow(/MONGO_URI/);
   });
 
   it('rejects a non-mongo MONGO_URI', () => {
-    expect(() => validateEnv({ MONGO_URI: 'postgres://localhost/db' })).toThrow(/MONGO_URI/);
+    expect(() => validateEnv({ ...valid, MONGO_URI: 'postgres://localhost/db' })).toThrow(
+      /MONGO_URI/,
+    );
   });
 
   it.each(['0', '70000', 'abc'])('rejects API_PORT=%s', (port) => {
@@ -30,5 +37,20 @@ describe('validateEnv', () => {
 
   it('rejects an unknown NODE_ENV', () => {
     expect(() => validateEnv({ ...valid, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
+  });
+
+  it('rejects a missing or short JWT_SECRET', () => {
+    expect(() => validateEnv({ MONGO_URI: valid.MONGO_URI })).toThrow(/JWT_SECRET/);
+    expect(() => validateEnv({ ...valid, JWT_SECRET: 'too-short' })).toThrow(/JWT_SECRET/);
+  });
+
+  it.each(['1 hour', '15', '0m', '1y'])('rejects JWT_EXPIRES_IN=%p', (value) => {
+    expect(() => validateEnv({ ...valid, JWT_EXPIRES_IN: value })).toThrow(/JWT_EXPIRES_IN/);
+  });
+
+  it('rejects a zero throttle limit', () => {
+    expect(() => validateEnv({ ...valid, THROTTLE_REGISTER_LIMIT: '0' })).toThrow(
+      /THROTTLE_REGISTER_LIMIT/,
+    );
   });
 });

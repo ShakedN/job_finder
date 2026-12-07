@@ -1,5 +1,15 @@
 import { plainToInstance } from 'class-transformer';
-import { IsEnum, IsInt, IsString, Matches, Max, Min, validateSync } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
+import { DURATION_PATTERN } from './duration';
 
 export enum NodeEnv {
   Development = 'development',
@@ -25,6 +35,32 @@ export class EnvironmentVariables {
   /** Comma-separated list of allowed browser origins. */
   @IsString()
   CORS_ORIGIN: string = 'http://localhost:5173';
+
+  /** HMAC secret for signing access tokens. Generate with `openssl rand -base64 48`. */
+  @IsString()
+  @MinLength(32, { message: 'JWT_SECRET must be at least 32 characters' })
+  JWT_SECRET: string;
+
+  /** Access token lifetime, e.g. `15m`, `1h`, `7d`. */
+  @Matches(DURATION_PATTERN, {
+    message: 'JWT_EXPIRES_IN must be a duration like 30s, 15m, 1h or 7d',
+  })
+  JWT_EXPIRES_IN: string = '1h';
+
+  /** Rate-limit window for the auth endpoints. */
+  @IsInt()
+  @Min(1)
+  THROTTLE_TTL_SECONDS: number = 60;
+
+  /** Max login attempts per IP per window. */
+  @IsInt()
+  @Min(1)
+  THROTTLE_LOGIN_LIMIT: number = 5;
+
+  /** Max registrations per IP per window. */
+  @IsInt()
+  @Min(1)
+  THROTTLE_REGISTER_LIMIT: number = 3;
 }
 
 /**
