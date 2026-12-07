@@ -1,24 +1,19 @@
-import { type INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { type NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { type App } from 'supertest/types';
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/configure-app';
+import { createTestApp } from './utils/test-app';
 
 describe('Health (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = configureApp(moduleRef.createNestApplication());
-    await app.init();
+    app = await createTestApp();
   });
 
   afterAll(async () => {
     await app?.close();
   });
 
-  it('GET /api/health → 200 with db up', async () => {
+  it('GET /api/health → 200 with db up, no token needed', async () => {
     const res = await request(app.getHttpServer()).get('/api/health').expect(200);
     expect(res.body).toEqual({ status: 'ok', db: 'up', uptime: expect.any(Number) });
   });
@@ -34,8 +29,10 @@ describe('Health (e2e)', () => {
     });
   });
 
-  it('serves the Swagger document', async () => {
+  it('serves the Swagger document without a token', async () => {
     const res = await request(app.getHttpServer()).get('/api/docs-json').expect(200);
     expect(res.body.paths).toHaveProperty('/api/health');
+    expect(res.body.paths).toHaveProperty('/api/auth/login');
+    expect(res.body.paths).toHaveProperty('/api/me');
   });
 });
