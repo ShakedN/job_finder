@@ -2,7 +2,7 @@
 
 > Junior developer roles in Israel, collected from company career pages, scored against your criteria, tracked through your application pipeline, and delivered as a daily Telegram digest.
 
-🚧 **Status:** under active development. Current milestone: **M0, scaffold.**
+🚧 **Status:** under active development. Current milestone: **M1, auth + users.**
 
 ## Stack
 
@@ -17,13 +17,31 @@
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env    # optional for now — compose has sensible defaults
+cp .env.example .env
+# set JWT_SECRET in .env, e.g. to the output of: openssl rand -base64 48
 docker compose up --build
 ```
 
 - Web app: http://localhost:8080. It shows an **"API healthy"** badge once everything is up.
 - API docs (Swagger): http://localhost:8080/api/docs
 - Health check: http://localhost:8080/api/health
+
+### Try the API
+
+```bash
+# register (returns a JWT), then call a protected route with it
+TOKEN=$(curl -s -X POST localhost:8080/api/auth/register -H 'content-type: application/json' \
+  -d '{"email":"dev@example.com","password":"correct-horse-battery"}' | jq -r .accessToken)
+curl -s localhost:8080/api/me -H "authorization: Bearer $TOKEN"
+```
+
+Every route requires a Bearer token except `/api/health`, `/api/auth/*` and the Swagger docs. In Swagger, click **Authorize** and paste the token.
+
+To make a user an admin (roles can't be changed over HTTP):
+
+```bash
+docker compose exec api node dist/scripts/set-role.js dev@example.com admin
+```
 
 ## Local development
 

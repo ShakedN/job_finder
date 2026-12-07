@@ -15,7 +15,7 @@ The goal is a launch-ready product that can be shared on LinkedIn. Code quality 
 
 ## Stack
 
-- **Backend:** NestJS (TypeScript, strict mode), MongoDB via Mongoose, `@nestjs/schedule` for cron, Swagger at `/api/docs`
+- **Backend:** NestJS 11 (TypeScript 6.0, strict mode; Nest 12 is ESM-only and breaks Jest on Node 22), MongoDB via Mongoose, `@nestjs/schedule` for cron, Swagger at `/api/docs`
 - **Frontend:** React + TypeScript (Vite), React Router, TanStack Query, Tailwind, dnd-kit (status board), Recharts (stats)
 - **Scraping:** AI-first. Native `fetch` for pages and ATS JSON APIs, Cheerio to clean/pre-process HTML, Claude (`@anthropic-ai/sdk`, added in M3) to extract jobs from arbitrary career pages. No Playwright/Puppeteer.
 - **Tests:** Jest for unit tests, supertest + `mongodb-memory-server` for e2e
@@ -27,7 +27,7 @@ The goal is a launch-ready product that can be shared on LinkedIn. Code quality 
 1. **Multi-user from day one.** `jobs` is a shared pool. `criteria`, `applications`, alert settings and alert history are per user.
 2. **Sources (AI-first, decided 2026-12-06):** the main ingestion path is a generic `AiCareerPageProvider` configured with a list of career-page URLs. It fetches each page (polite rate, respects robots.txt), reduces it to text with Cheerio, and has Claude extract jobs into a fixed schema. Greenhouse and Comeet ATS JSON APIs are kept as deterministic providers where a company uses them. Guardrails: LLM output is validated with class-validator, a job's URL must appear among the page's real links or the job is dropped, pages are re-extracted only when their content hash changes, and token usage is logged per run. **AI discovery** proposes new companies/career URLs, which are added only after admin approval. Model and `ANTHROPIC_API_KEY` come from env. Propose the specific Israeli companies before implementing them.
 3. **Alerts:** Telegram first. Users link their account by sending `/start` to the bot, which stores their chat ID. Email may be added later through the same interface.
-4. **Auth:** register/login with email + password (bcrypt), JWT access token, guarded routes.
+4. **Auth:** register/login with email + password (**argon2id**, chosen over bcrypt in M1: memory-hard, no 72-byte truncation), JWT access token, global guard with `@Public()` opt-out, `user | admin` roles via `@Roles()`. Login/register are rate-limited with `@nestjs/throttler`.
 
 ## Architecture
 
