@@ -2,7 +2,7 @@
 
 > Junior developer roles in Israel, collected from company career pages, scored against your criteria, tracked through your application pipeline, and delivered as a daily Telegram digest.
 
-🚧 **Status:** under active development. Current milestone: **M1, auth + users.**
+🚧 **Status:** under active development. Current milestone: **M2, jobs module.**
 
 ## Stack
 
@@ -36,6 +36,16 @@ curl -s localhost:8080/api/me -H "authorization: Bearer $TOKEN"
 ```
 
 Every route requires a Bearer token except `/api/health`, `/api/auth/*` and the Swagger docs. In Swagger, click **Authorize** and paste the token.
+
+Load demo jobs (fictional companies) and browse them:
+
+```bash
+docker compose exec api node dist/scripts/seed-jobs.js   # new 25 · merged duplicates 3
+docker compose exec api node dist/scripts/seed-jobs.js   # run again: new 0 (deduplicated)
+curl -s "localhost:8080/api/jobs?q=junior&location=tel%20aviv&limit=5" -H "authorization: Bearer $TOKEN"
+```
+
+`GET /api/jobs` supports `q` (keyword), `company`, `location`, `remote`, `sourceId`, `status` (`open`/`closed`/`all`), `seenAfter`, `sort` (`newest`/`oldest`/`relevance`), `page` and `limit`.
 
 To make a user an admin (roles can't be changed over HTTP):
 
