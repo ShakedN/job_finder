@@ -9,7 +9,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest",
     "test:e2e": "jest --config test/jest-e2e.config.js",
-    "user:set-role": "node dist/scripts/set-role.js"
+    "user:set-role": "node dist/scripts/set-role.js",
+    "seed": "node dist/scripts/seed-jobs.js"
   },
   "dependencies": {
     "@jobradar/shared": "*",
