@@ -115,6 +115,11 @@ export class JobsService implements OnModuleInit {
     return res.modifiedCount;
   }
 
+  /** Open jobs currently attributed to a source. */
+  countOpen(sourceId: string): Promise<number> {
+    return this.jobModel.countDocuments({ sourceId, closedAt: null }).exec();
+  }
+
   async list(query: ListJobsQuery): Promise<Paginated<JobListItem>> {
     const { page, limit } = query;
     const sort = query.sort ?? (query.q ? JobSort.Relevance : JobSort.Newest);
