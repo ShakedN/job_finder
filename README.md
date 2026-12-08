@@ -2,17 +2,17 @@
 
 > Junior developer roles in Israel, collected from company career pages, scored against your criteria, tracked through your application pipeline, and delivered as a daily Telegram digest.
 
-🚧 **Status:** under active development. Current milestone: **M2, jobs module.**
+🚧 **Status:** under active development. Current milestone: **M3, AI career-page ingestion.**
 
 ## Stack
 
-| Layer   | Tech                                                                    |
-| ------- | ----------------------------------------------------------------------- |
-| API     | NestJS 11 (TypeScript strict), MongoDB + Mongoose, Swagger              |
-| Web     | React 19 + Vite, React Router, TanStack Query, Tailwind CSS             |
-| Sources | AI-first career-page extraction (Claude) + Greenhouse / Comeet ATS APIs |
-| Tests   | Jest, supertest, mongodb-memory-server                                  |
-| Infra   | npm workspaces, Docker Compose, GitHub Actions, ESLint + Prettier       |
+| Layer   | Tech                                                                             |
+| ------- | -------------------------------------------------------------------------------- |
+| API     | NestJS 11 (TypeScript strict), MongoDB + Mongoose, Swagger                       |
+| Web     | React 19 + Vite, React Router, TanStack Query, Tailwind CSS                      |
+| Sources | AI-first career-page extraction (Claude, Cheerio) + Greenhouse / Comeet ATS APIs |
+| Tests   | Jest, supertest, mongodb-memory-server                                           |
+| Infra   | npm workspaces, Docker Compose, GitHub Actions, ESLint + Prettier                |
 
 ## Quick start (Docker)
 
@@ -52,6 +52,27 @@ To make a user an admin (roles can't be changed over HTTP):
 ```bash
 docker compose exec api node dist/scripts/set-role.js dev@example.com admin
 ```
+
+### Collect real jobs (AI career-page reader)
+
+JobRadar reads real Israeli career pages (Mobileye, NICE, monday.com, HiBob, JFrog; see
+`apps/api/src/sources/career-pages.config.ts`):
+
+1. Each page is fetched politely: a `JobRadarBot` User-Agent, robots.txt respected, and one request per site every 2s.
+2. The page is reduced to text plus numbered links.
+3. Claude lists its jobs. Claude only picks link numbers and never writes URLs, so every job links to a real page.
+4. Unchanged pages reuse the previous extraction at no AI cost.
+
+This needs `ANTHROPIC_API_KEY` in `.env`. Without a key everything else still works, and AI sources show a clear error in the run log.
+
+```bash
+docker compose exec api node dist/scripts/ingest.js            # all sources (or: ... ingest.js ai:hibob)
+docker compose exec api node dist/scripts/ingest.js            # run again: new 0 · AI: cached
+```
+
+Admins can do the same over HTTP: `POST /api/ingest` (runs in the background) → `GET /api/ingest/runs` (run log with counts, token usage and errors) and `GET /api/sources`.
+
+To add a company, add one line to `career-pages.config.ts`. It must be a page that lists its jobs as plain HTML links, not one that needs JavaScript to render them.
 
 ## Local development
 
