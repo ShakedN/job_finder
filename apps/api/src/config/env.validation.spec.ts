@@ -13,6 +13,20 @@ describe('validateEnv', () => {
     expect(env.NODE_ENV).toBe(NodeEnv.Development);
     expect(env.CORS_ORIGIN).toBe('http://localhost:5173');
     expect(env.JWT_EXPIRES_IN).toBe('1h');
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(env.ANTHROPIC_MODEL).toBe('claude-opus-5-5');
+    expect(env.SCRAPER_USER_AGENT).toMatch(/^JobRadarBot\//);
+    expect(env.INGEST_REQUEST_DELAY_MS).toBe(2000);
+    expect(env.AI_MAX_PAGE_CHARS).toBe(1_000_000);
+  });
+
+  it('accepts ingestion settings and rejects a negative delay', () => {
+    const env = validateEnv({ ...valid, ANTHROPIC_API_KEY: 'k', INGEST_REQUEST_DELAY_MS: '500' });
+    expect(env.ANTHROPIC_API_KEY).toBe('k');
+    expect(env.INGEST_REQUEST_DELAY_MS).toBe(500);
+    expect(() => validateEnv({ ...valid, INGEST_REQUEST_DELAY_MS: '-1' })).toThrow(
+      /INGEST_REQUEST_DELAY_MS/,
+    );
   });
 
   it('accepts mongodb+srv URIs', () => {

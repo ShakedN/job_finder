@@ -13,6 +13,7 @@
     "seed": "node dist/scripts/seed-jobs.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@jobradar/shared": "*",
     "@nestjs/common": "^11.2.12",
     "@nestjs/config": "^4.0.4",
@@ -23,6 +24,7 @@
     "@nestjs/swagger": "^11.4.8",
     "@nestjs/throttler": "^6.8.0",
     "argon2": "^0.45.2",
+    "cheerio": "^1.2.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "mongoose": "^8.24.12",

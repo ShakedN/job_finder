@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import {
   IsEnum,
   IsInt,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -61,6 +62,30 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(1)
   THROTTLE_REGISTER_LIMIT: number = 3;
+
+  /** Claude API key for AI career-page extraction. Optional: without it AI sources fail. */
+  @IsOptional()
+  @IsString()
+  ANTHROPIC_API_KEY?: string;
+
+  @IsString()
+  @MinLength(1)
+  ANTHROPIC_MODEL: string = 'claude-opus-5-5';
+
+  /** Sent with every scraping request so site owners know who we are. */
+  @IsString()
+  @MinLength(5)
+  SCRAPER_USER_AGENT: string = 'JobRadarBot/0.1 (+https://github.com/ShakedN/job_finder)';
+
+  /** Minimum gap between two requests to the same host. */
+  @IsInt()
+  @Min(0)
+  INGEST_REQUEST_DELAY_MS: number = 2000;
+
+  /** Reduced pages above this size are rejected rather than truncated. */
+  @IsInt()
+  @Min(1000)
+  AI_MAX_PAGE_CHARS: number = 1_000_000;
 }
 
 /**
