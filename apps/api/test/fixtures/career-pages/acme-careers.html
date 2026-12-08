@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Careers at Acme Robotics (fictional)</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      window.__NUXT__ = { jobs: ['should not appear'] };
+    </script>
+    <style>
+      .job {
+        color: red;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/about">About us</a>
+      <a href="#open-positions">Jump to jobs</a>
+      <a href="mailto:jobs@acme.example">Email us</a>
+    </nav>
+    <main>
+      <h1>Join Acme Robotics</h1>
+      <p>We build friendly robots in Israel.</p>
+      <section id="open-positions">
+        <h2>Open positions</h2>
+        <ul>
+          <li class="job">
+            <a href="/jobs/junior-backend-developer/1001?utm_source=site"
+              >Junior Backend Developer</a
+            >
+            <span>R&amp;D · Tel Aviv, Israel</span>
+          </li>
+          <li class="job">
+            <a href="https://careers.acme.example/jobs/frontend-engineer/1002">Frontend Engineer</a>
+            <span>R&amp;D · Haifa · Hybrid</span>
+          </li>
+          <li class="job">
+            <a href="/jobs/qa-automation-graduate/1003">QA Automation (Graduate)</a>
+            <span>Quality · Remote (Israel)</span>
+          </li>
+          <li class="job">
+            <a href="/jobs/senior-data-engineer/1004">Senior Data Engineer</a>
+            <span>Data · Jerusalem</span>
+          </li>
+        </ul>
+        <!-- the same job linked again from a "featured" banner -->
+        <a href="/jobs/junior-backend-developer/1001#apply">Apply now</a>
+      </section>
+      <svg><text>icon text</text></svg>
+      <noscript>Enable JavaScript</noscript>
+    </main>
+    <footer>
+      <a href="https://www.linkedin.com/company/acme-example" aria-label="LinkedIn"></a>
+      <p>© Acme Robotics</p>
+    </footer>
+  </body>
+</html>
