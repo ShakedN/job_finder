@@ -16,7 +16,7 @@ export const CAREER_PAGES: CareerPageConfig[] = [
   { id: 'ai:nice', company: 'NICE', url: 'https://www.nice.com/careers/apply' },
   { id: 'ai:monday', company: 'monday.com', url: 'https://monday.com/careers' },
   { id: 'ai:hibob', company: 'HiBob', url: 'https://www.hibob.com/careers/' },
-  { id: 'ai:jfrog', company: 'JFrog', url: 'https://join.jfrog.com/' },
+  { id: 'ai:jfrog', company: 'JFrog', url: 'https://join.jfrog.com/positions/' },
 ];
 
 /** Injection token so tests can swap the list (and never touch real sites). */
