@@ -60,10 +60,10 @@ JobRadar reads real Israeli career pages (Mobileye, NICE, monday.com, HiBob, JFr
 
 1. Each page is fetched politely: a `JobRadarBot` User-Agent, robots.txt respected, and one request per site every 2s.
 2. The page is reduced to text plus numbered links.
-3. Claude lists its jobs. Claude only picks link numbers and never writes URLs, so every job links to a real page.
+3. An AI (Claude, or Gemini with `LLM_PROVIDER=gemini`) lists its jobs. It only picks link numbers and never writes URLs, so every job links to a real page.
 4. Unchanged pages reuse the previous extraction at no AI cost.
 
-This needs `ANTHROPIC_API_KEY` in `.env`. Without a key everything else still works, and AI sources show a clear error in the run log.
+This needs `ANTHROPIC_API_KEY` in `.env` (or `LLM_PROVIDER=gemini` plus `GEMINI_API_KEY`; Gemini has a free tier). Without a key everything else still works, and AI sources show a clear error in the run log.
 
 ```bash
 docker compose exec api node dist/scripts/ingest.js            # all sources (or: ... ingest.js ai:hibob)

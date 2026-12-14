@@ -18,6 +18,11 @@ export enum NodeEnv {
   Test = 'test',
 }
 
+export enum LlmProvider {
+  Anthropic = 'anthropic',
+  Gemini = 'gemini',
+}
+
 export class EnvironmentVariables {
   @IsEnum(NodeEnv)
   NODE_ENV: NodeEnv = NodeEnv.Development;
@@ -63,6 +68,10 @@ export class EnvironmentVariables {
   @Min(1)
   THROTTLE_REGISTER_LIMIT: number = 3;
 
+  /** Which AI reads career pages. Claude is the target; Gemini's free tier is for trying it out. */
+  @IsEnum(LlmProvider)
+  LLM_PROVIDER: LlmProvider = LlmProvider.Anthropic;
+
   /** Claude API key for AI career-page extraction. Optional: without it AI sources fail. */
   @IsOptional()
   @IsString()
@@ -71,6 +80,15 @@ export class EnvironmentVariables {
   @IsString()
   @MinLength(1)
   ANTHROPIC_MODEL: string = 'claude-opus-5-5';
+
+  /** Google AI Studio key, used when `LLM_PROVIDER=gemini`. */
+  @IsOptional()
+  @IsString()
+  GEMINI_API_KEY?: string;
+
+  @IsString()
+  @MinLength(1)
+  GEMINI_MODEL: string = 'gemini-3.5-flash';
 
   /** Sent with every scraping request so site owners know who we are. */
   @IsString()

@@ -1,4 +1,4 @@
-import { NodeEnv, validateEnv } from './env.validation';
+import { LlmProvider, NodeEnv, validateEnv } from './env.validation';
 
 describe('validateEnv', () => {
   const valid = {
@@ -15,6 +15,9 @@ describe('validateEnv', () => {
     expect(env.JWT_EXPIRES_IN).toBe('1h');
     expect(env.ANTHROPIC_API_KEY).toBeUndefined();
     expect(env.ANTHROPIC_MODEL).toBe('claude-opus-5-5');
+    expect(env.LLM_PROVIDER).toBe(LlmProvider.Anthropic);
+    expect(env.GEMINI_API_KEY).toBeUndefined();
+    expect(env.GEMINI_MODEL).toBe('gemini-3.5-flash');
     expect(env.SCRAPER_USER_AGENT).toMatch(/^JobRadarBot\//);
     expect(env.INGEST_REQUEST_DELAY_MS).toBe(2000);
     expect(env.AI_MAX_PAGE_CHARS).toBe(1_000_000);
@@ -27,6 +30,11 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...valid, INGEST_REQUEST_DELAY_MS: '-1' })).toThrow(
       /INGEST_REQUEST_DELAY_MS/,
     );
+  });
+
+  it('accepts gemini as the AI provider and rejects unknown providers', () => {
+    expect(validateEnv({ ...valid, LLM_PROVIDER: 'gemini' }).LLM_PROVIDER).toBe(LlmProvider.Gemini);
+    expect(() => validateEnv({ ...valid, LLM_PROVIDER: 'openai' })).toThrow(/LLM_PROVIDER/);
   });
 
   it('accepts mongodb+srv URIs', () => {
