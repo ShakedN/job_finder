@@ -1,8 +1,8 @@
 # JobRadar
 
-> Junior developer roles in Israel, collected from company career pages, scored against your criteria, tracked through your application pipeline, and delivered as a daily Telegram digest.
+> A job-search agent for junior developers in Israel. Upload your CV, and JobRadar searches the web and company career pages several times a day, scores every role against your profile, sends the best matches to Telegram, and tracks your applications.
 
-🚧 **Status:** under active development. Current milestone: **M3, AI career-page ingestion.**
+🚧 **Status:** under active development. M3 (AI career-page ingestion) is done; next is **M4, CV → profile.**
 
 ## Stack
 
@@ -107,4 +107,4 @@ packages/shared  Types and enums shared by both apps (@jobradar/shared)
 
 ## Roadmap
 
-M0 scaffold → M1 auth → M2 jobs → M3 AI source framework + ingestion → M4 ATS providers, discovery + cron → M5 scoring → M6 application tracker → M7–M8 dashboard → M9 Telegram alerts → M10 polish & v1.0.0
+M0 scaffold → M1 auth → M2 jobs → M3 AI career-page ingestion → M4 CV → profile → M5 scoring + feed → M6 web search discovery + cron → M7 Telegram alerts → M8–M9 dashboard + application tracker → M10 polish & v1.0.0
